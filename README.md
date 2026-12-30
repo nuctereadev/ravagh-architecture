@@ -52,36 +52,20 @@ php artisan test
 
 تست‌ها شامل بارگذاری صفحه‌ی اصلی با محتوای داینامیک، صفحات داخلی و مطلب مجله، اعتبارسنجی و ثبت فرم مشاوره با ارقام فارسی، رد کردن رمز ضعیف ادمین، ورود و عملیات پنل مدیریت (پیام‌ها، ساخت/حذف پروژه با تصویر، تنظیمات و خروج) و ساخت یک‌باره‌ی دیتابیس موقت Vercel بدون تکرار Seed است.
 
-## اجرای دمو روی Vercel (SQLite موقت روی `/tmp`)
+## اجرا روی Vercel (بدون دیتابیس)
 
-پروژه برای اجرای دمو روی Vercel با ران‌تایم PHP آماده است:
+پروژه برای دیپلوی روی Vercel آماده است و به هیچ دیتابیس یا متغیر محیطی نیاز ندارد:
 
-- `vercel.json` با `"framework": null`، `buildCommand` و `installCommand` خالی و تابع `api/index.php` روی ران‌تایم `vercel-php@0.9.0`
-- `api/index.php` و `App\Support\VercelRuntime`: سرو فایل‌های استاتیک `public/` با MIME درست، مسدود کردن فایل‌های PHP و مخفی، انتقال کش/ویوها/لاگ به `/tmp`، نشست `cookie` و کش `file`
-- `App\Support\VercelDemoDatabase` و میدل‌ور `EnsureDemoDatabaseReady`: ساخت یک‌باره‌ی `/tmp/database.sqlite` با قفل `flock`، اجرای Migration و Seed به‌صورت idempotent (بدون تکرار در هر درخواست)
-- این پروژه فرم آپلود فایل ندارد؛ تصاویر از `public/images` انتخاب می‌شوند، بنابراین هیچ فایل آپلودی روی فایل‌سیستم محلی ذخیره نمی‌شود
-- `bootstrap/app.php`: پروکسی‌های ورسل و ریدایرکت مهمان به `admin.login`؛ `AppServiceProvider`: اجبار `https` پشت پروکسی
+- `vercel.json` با `"framework": null`، `buildCommand` و `installCommand` خالی و تابع `api/index.php` روی ران‌تایم `vercel-php@0.9.0`؛ همه‌ی مسیرها به `/api/index.php` می‌روند.
+- `api/index.php` و `App\Support\VercelRuntime`: سرو فایل‌های استاتیک `public/` با MIME درست، مسدود کردن فایل‌های PHP و مخفی، انتقال کش/ویوهای کامپایل‌شده/لاگ به `/tmp`، نشست `cookie` و کش `array`.
+- `App\Support\DemoSandbox` و میدل‌ور `EnsureDemoDatabaseReady`: در هر درخواست، داده‌های اولیه از `database/demo-seed.sql` در یک SQLite درون‌حافظه‌ای بارگذاری می‌شود؛ هیچ فایل یا سرور دیتابیسی ساخته نمی‌شود.
+- **ورود نمایشی:** در صفحه‌ی `/admin/login` کادر «ورود نمایشی» با ایمیل `demo@ravaqstudio.ir` و رمز `Demo@1405` و دکمه‌ی «ورود سریع با حساب دمو» نمایش داده می‌شود.
+- **تغییرات هر بازدیدکننده:** هر تغییری که در پنل بدهید (محتوا، تنظیمات، سفارش، پیام و…) فقط در کوکی مرورگر خودتان (`demo_state`، فشرده و چندتکه) ذخیره می‌شود و برای دیگران دیده نمی‌شود. با پاک‌کردن کوکی‌های سایت، همه‌چیز به حالت اولیه برمی‌گردد.
+- آپلود تصویر در پنل روی Vercel فقط به‌صورت موقت در `/tmp/uploads` ذخیره می‌شود و دائمی نیست.
+- اجرای محلی حالت دمو: `DEMO_SANDBOX=true php artisan serve` (در حالت عادی، پروژه از `database/database.sqlite` استفاده می‌کند).
+- بعد از تغییر Migrationها یا `SiteContentSeeder`، فایل داده‌ی دمو را با `php artisan demo:build-seed` دوباره بسازید.
 
-### تنظیمات داشبورد Vercel
-در **Project Settings → Build and Development Settings**:
-- **Framework Preset:** `Other`
-- **Root Directory:** `./`
-- **Build Command:** Override روشن و خالی
-- **Install Command:** Override روشن و خالی
-- **Output Directory:** Override روشن و خالی
-- **Node.js Version:** `22.x`
-
-### Environment Variables موردنیاز
-- `APP_NAME` = `استودیو رواق`
-- `APP_ENV` = `production`
-- `APP_DEBUG` = `false`
-- `APP_LOCALE` = `fa`
-- `APP_URL` = آدرس پروژه در Vercel (مثل `https://your-project.vercel.app`)
-- `APP_KEY` = خروجی `php artisan key:generate --show`
-- `ADMIN_EMAIL` = `admin@ravaqstudio.ir` (یا ایمیل دلخواه)
-- `ADMIN_PASSWORD` = یک رمز قوی دلخواه (حداقل ۱۲ کاراکتر)
-
-ورود به پنل مدیریت دمو: مسیر `/admin/login` با همان `ADMIN_EMAIL` و `ADMIN_PASSWORD` تنظیم‌شده در Vercel. داده‌های ذخیره‌شده در حالت دمو موقت هستند و با ری‌دیپلوی یا خاموش شدن کانتینر به حالت اولیه‌ی Seed برمی‌گردند.
+در داشبورد Vercel: Framework Preset = Other، Build Command و Install Command خالی، Node.js 22.x. به Environment Variable نیازی نیست.
 
 ## ساختار مهم پروژه
 
